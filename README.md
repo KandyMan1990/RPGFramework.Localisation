@@ -58,6 +58,8 @@ sets it up once:
    Script editor, and save. The script is short:
 
    ```js
+   // Deployed as a web app, this lets RPG Framework Localisation pull this spreadsheet without sharing it.
+   // It runs as you and returns this spreadsheet alone, as an .xlsx file. Anyone holding its URL can read the spreadsheet.
    function doGet() {
      var url = 'https://docs.google.com/spreadsheets/d/' + SpreadsheetApp.getActiveSpreadsheet().getId() + '/export?format=xlsx';
      var xlsx = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
