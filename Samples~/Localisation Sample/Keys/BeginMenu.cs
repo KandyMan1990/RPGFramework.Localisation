@@ -1,4 +1,4 @@
-﻿namespace RPGFramework.Localisation.Sample
+namespace RPGFramework.Localisation.Sample
 {
 	// Auto generated keys for sheet: BeginMenu
 	public static partial class LocalisationKeys

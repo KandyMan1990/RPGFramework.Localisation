@@ -712,7 +712,7 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             string sheetName      = asset.SheetName;
 
             string             path = Path.Combine(outFolder, $"{sheetName}.cs");
-            using StreamWriter sw   = new StreamWriter(path, false, Encoding.UTF8);
+            using StreamWriter sw   = new StreamWriter(path, false, new UTF8Encoding(false));
 
             sw.WriteLine($"namespace {namespaceToUse}");
             sw.WriteLine("{");
