@@ -55,7 +55,9 @@ namespace RPGFramework.Localisation
 
                 for (int j = 0; j < bindings.Count; j++)
                 {
-                    if (bindings[j].binding is ILocalisedBinding text)
+                    ILocalisedBinding text = bindings[j].binding as ILocalisedBinding;
+
+                    if (text != null)
                     {
                         texts.Add(text);
                     }

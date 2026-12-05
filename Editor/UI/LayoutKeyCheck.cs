@@ -37,11 +37,14 @@ namespace RPGFramework.Localisation.Editor
 
             for (int i = 0; i < texts.Length; i++)
             {
-                if (texts[i] is StaticLocalisedText staticText)
+                StaticLocalisedText  staticText  = texts[i] as StaticLocalisedText;
+                DynamicLocalisedText dynamicText = texts[i] as DynamicLocalisedText;
+
+                if (staticText != null)
                 {
                     FindKeyProblem(layoutName, staticText.Key, keys, problems);
                 }
-                else if (texts[i] is DynamicLocalisedText dynamicText)
+                else if (dynamicText != null)
                 {
                     FindSheetProblem(layoutName, dynamicText.Sheet, keys, problems);
                 }
