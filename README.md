@@ -314,6 +314,8 @@ Some suggestions for fitting it in:
 - **The editors read the sheet assets**: the Field Designer offers dialogue keys from the sheets a field loads, Field's
   export refuses a key none of them has, and Field checks dialogue markup when the files are generated, through an
   `ILocalisationTextValidator`.
+- **The master is on Core's Game Data window** (RPG Framework › Game Data), its Text tab, beside the game's other
+  data.
 
 ---
 
