@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -69,7 +69,8 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
         /// Builds the .locbin files, the manifest and the keys classes from the last pull, with no network. Nothing is
         /// written unless every sheet passes.
         /// </summary>
-        internal static void Generate(LocalisationMaster master)
+        /// <returns>Whether a keys class was written or deleted, so the editor has a script to compile.</returns>
+        internal static bool Generate(LocalisationMaster master)
         {
             if (master == null)
             {
@@ -87,6 +88,8 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             {
                 throw new FileNotFoundException($"{nameof(LocalisationWriter)}::{nameof(Generate)} Nothing has been pulled for [{master.name}] on this machine. Pull first");
             }
+
+            bool scriptChanged;
 
             try
             {
@@ -110,7 +113,7 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
 
                 UpdateProgress("Generating localisation keys class file(s)...", 0.85f);
 
-                WriteKeysToClassFiles(master, sheets);
+                scriptChanged = WriteKeysToClassFiles(master, sheets);
 
                 Debug.Log($"{nameof(LocalisationWriter)}::{nameof(Generate)} {master.name} file and class generation complete");
             }
@@ -128,6 +131,31 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             {
                 Debug.LogError($"{nameof(LocalisationWriter)}::{nameof(Generate)} The layouts name {problems.Length} key(s) or sheet(s) the sheets do not hold:\n  {string.Join("\n  ", problems)}");
             }
+
+            return scriptChanged;
+        }
+
+        /// <summary>Whether the master has been pulled on this machine, which <see cref="Generate" /> builds from.</summary>
+        internal static bool HasPull(LocalisationMaster master)
+        {
+            return File.Exists(GetPullPath(master));
+        }
+
+        /// <summary>
+        /// Whether the files were generated after the master's last pull on this machine. A machine that has not pulled
+        /// cannot tell, so says they were.
+        /// </summary>
+        internal static bool IsGenerated(LocalisationMaster master)
+        {
+            string pulled   = GetPullPath(master);
+            string manifest = Path.Combine(Constants.BasePath, Constants.MANIFEST_FILE);
+
+            if (!File.Exists(pulled))
+            {
+                return true;
+            }
+
+            return File.Exists(manifest) && File.GetLastWriteTimeUtc(manifest) >= File.GetLastWriteTimeUtc(pulled);
         }
 
         internal static byte[] BuildV1SheetPayload(LocalisationSheetBinary bin)
@@ -599,9 +627,11 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteLocalisationManifest)} Wrote {manifestPath}");
         }
 
-        private static void WriteKeysToClassFiles(LocalisationMaster master, List<LocalisationSheetContent> sheets)
+        /// <returns>Whether a keys class was written or deleted.</returns>
+        private static bool WriteKeysToClassFiles(LocalisationMaster master, List<LocalisationSheetContent> sheets)
         {
             List<string> unwanted = new List<string>();
+            bool         written  = false;
 
             for (int i = 0; i < sheets.Count; i++)
             {
@@ -609,7 +639,7 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
 
                 if (asset.GenerateKeysClass)
                 {
-                    WriteGeneratedKeysClass(master, asset, sheets[i].Keys);
+                    written |= WriteGeneratedKeysClass(master, asset, sheets[i].Keys);
 
                     continue;
                 }
@@ -624,7 +654,7 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
 
             if (unwanted.Count == 0)
             {
-                return;
+                return written;
             }
 
             List<string> failed = new List<string>();
@@ -632,11 +662,13 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             if (!AssetDatabase.MoveAssetsToTrash(unwanted.ToArray(), failed))
             {
                 Debug.LogError($"{nameof(LocalisationWriter)}::{nameof(WriteKeysToClassFiles)} Could not delete the keys classes of sheets that no longer generate one: {string.Join(", ", failed)}");
-
-                return;
+            }
+            else
+            {
+                Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteKeysToClassFiles)} Deleted the keys classes of sheets that no longer generate one: {string.Join(", ", unwanted)}");
             }
 
-            Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteKeysToClassFiles)} Deleted the keys classes of sheets that no longer generate one: {string.Join(", ", unwanted)}");
+            return true;
         }
 
         /// <returns>The sheet's generated keys class, or null when there is none: no file, or a file this writer did not make.</returns>
@@ -699,7 +731,11 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             }
         }
 
-        private static void WriteGeneratedKeysClass(LocalisationMaster master, LocalisationSheetAsset asset, List<string> keys)
+        /// <returns>
+        /// Whether it was written: a file already holding the same text is left alone, so the caller knows whether the
+        /// editor has a script to compile.
+        /// </returns>
+        private static bool WriteGeneratedKeysClass(LocalisationMaster master, LocalisationSheetAsset asset, List<string> keys)
         {
             string outFolder = GetKeysClassFolder(master, asset);
 
@@ -711,19 +747,19 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             string namespaceToUse = string.IsNullOrEmpty(asset.NamespaceOverride) ? master.DefaultNamespace : asset.NamespaceOverride;
             string sheetName      = asset.SheetName;
 
-            string             path = Path.Combine(outFolder, $"{sheetName}.cs");
-            using StreamWriter sw   = new StreamWriter(path, false, new UTF8Encoding(false));
+            string        path = Path.Combine(outFolder, $"{sheetName}.cs");
+            StringBuilder sb   = new StringBuilder();
 
-            sw.WriteLine($"namespace {namespaceToUse}");
-            sw.WriteLine("{");
-            sw.WriteLine($"\t{KEYS_CLASS_MARKER}{sheetName}");
-            sw.WriteLine("\tpublic static partial class LocalisationKeys");
-            sw.WriteLine("\t{");
-            sw.WriteLine($"\t\tpublic static class {sheetName}");
-            sw.WriteLine("\t\t{");
+            sb.AppendLine($"namespace {namespaceToUse}");
+            sb.AppendLine("{");
+            sb.AppendLine($"\t{KEYS_CLASS_MARKER}{sheetName}");
+            sb.AppendLine("\tpublic static partial class LocalisationKeys");
+            sb.AppendLine("\t{");
+            sb.AppendLine($"\t\tpublic static class {sheetName}");
+            sb.AppendLine("\t\t{");
 
-            sw.WriteLine($"\t\t\t///<summary>{EscapeXmlDoc(sheetName)}</summary>");
-            sw.WriteLine($"\t\t\tpublic const string SHEET_NAME = @\"{EscapeVerbatim(sheetName)}\";");
+            sb.AppendLine($"\t\t\t///<summary>{EscapeXmlDoc(sheetName)}</summary>");
+            sb.AppendLine($"\t\t\tpublic const string SHEET_NAME = @\"{EscapeVerbatim(sheetName)}\";");
 
             for (int i = 0; i < keys.Count; i++)
             {
@@ -732,15 +768,26 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
                 string id           = SanitiseIdentifier(key);
                 string qualifiedKey = $"{sheetName}{LocalisationBinaryBuilder.KEY_SEPARATOR}{key}";
 
-                sw.WriteLine($"\t\t\t///<summary>{EscapeXmlDoc(key)}</summary>");
-                sw.WriteLine($"\t\t\tpublic const string {id} = @\"{EscapeVerbatim(qualifiedKey)}\";");
+                sb.AppendLine($"\t\t\t///<summary>{EscapeXmlDoc(key)}</summary>");
+                sb.AppendLine($"\t\t\tpublic const string {id} = @\"{EscapeVerbatim(qualifiedKey)}\";");
             }
 
-            sw.WriteLine("\t\t}");
-            sw.WriteLine("\t}");
-            sw.WriteLine("}");
+            sb.AppendLine("\t\t}");
+            sb.AppendLine("\t}");
+            sb.AppendLine("}");
+
+            string text = sb.ToString();
+
+            if (File.Exists(path) && File.ReadAllText(path) == text)
+            {
+                return false;
+            }
+
+            File.WriteAllText(path, text, new UTF8Encoding(false));
 
             Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteGeneratedKeysClass)} Generated keys class at {path}");
+
+            return true;
         }
 
         private static string EscapeVerbatim(string value)
