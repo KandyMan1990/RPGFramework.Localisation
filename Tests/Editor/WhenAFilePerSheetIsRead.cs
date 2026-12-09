@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using NUnit.Framework;
 using RPGFramework.Localisation.Tests.Files;
 
