@@ -66,8 +66,8 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
         }
 
         /// <summary>
-        /// Builds the .locbin files, the manifest and the keys classes from the last pull, with no network. Nothing is
-        /// written unless every sheet passes.
+        /// Builds the .locbin files, the manifest and the keys classes from the last pull, with no network, each written
+        /// only where it would change. Nothing is written unless every sheet passes.
         /// </summary>
         /// <returns>Whether a keys class was written or deleted, so the editor has a script to compile.</returns>
         internal static bool Generate(LocalisationMaster master)
@@ -103,13 +103,9 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
                 ValidateSheetNames(sheets);
                 ValidateSheets(master, sheets, assets);
 
-                UpdateProgress("Writing localisation bin file(s)...", 0.4f);
+                UpdateProgress("Writing localisation bin file(s) and the manifest...", 0.4f);
 
-                WriteLocalisationBin(master, sheets);
-
-                UpdateProgress("Writing localisation manifest file...", 0.7f);
-
-                WriteLocalisationManifest(master, sheets);
+                WriteFiles(master, sheets);
 
                 UpdateProgress("Generating localisation keys class file(s)...", 0.85f);
 
@@ -133,6 +129,41 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             }
 
             return scriptChanged;
+        }
+
+        /// <summary>
+        /// For a player build: the .locbin files and the manifest rebuilt from the last pull, each written only where it
+        /// would change and any a removed sheet or language left deleted, and the keys classes compared, as a build
+        /// cannot compile one it writes. A machine that has not pulled has nothing to build from, and builds the files it
+        /// has. Throws when a sheet is refused, as <see cref="Generate" /> does.
+        /// </summary>
+        /// <returns>A keys class that would be written or deleted, a line each; empty when none would.</returns>
+        internal static string[] GenerateForBuild(LocalisationMaster master)
+        {
+            string pulled = GetPullPath(master);
+
+            if (!File.Exists(pulled))
+            {
+                return Array.Empty<string>();
+            }
+
+            if (!Enum.IsDefined(typeof(LocalisationVersion), master.Version))
+            {
+                return new[] { $"{master.name} has no format version: choose one in its inspector" };
+            }
+
+            List<LocalisationSheetContent> sheets = SheetParser.ReadSheets(XlsxReader.Read(File.ReadAllBytes(pulled)));
+            LocalisationSheetAsset[]       assets = GetPulledSheetAssets(master, sheets);
+
+            ValidateSheetNames(sheets);
+            ValidateSheets(master, sheets, assets);
+
+            if (WriteFiles(master, sheets))
+            {
+                AssetDatabase.Refresh();
+            }
+
+            return KeysClassChanges(master, sheets);
         }
 
         /// <summary>Whether the master has been pulled on this machine, which <see cref="Generate" /> builds from.</summary>
@@ -589,42 +620,104 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             }
         }
 
-        private static void WriteLocalisationBin(LocalisationMaster master, List<LocalisationSheetContent> sheets)
+        /// <summary>
+        /// The .locbin files and the manifest, each written only where it would change, and any file a removed sheet or
+        /// language left deleted, so an export or a build with nothing changed writes nothing.
+        /// </summary>
+        /// <returns>Whether anything was written or deleted.</returns>
+        private static bool WriteFiles(LocalisationMaster master, List<LocalisationSheetContent> sheets)
         {
-            ILocalisationBinGenerator localisationBinGenerator = LocalisationBinGeneratorFactory.Create((byte)master.Version);
-            List<LocalisationBinFile> files                    = localisationBinGenerator.BuildLocalisationBin(sheets);
+            List<LocalisationBinFile> files    = LocalisationBinGeneratorFactory.Create((byte)master.Version).BuildLocalisationBin(sheets);
+            byte[]                    manifest = LocalisationManifestBuilder.Build((byte)master.Version, sheets);
+            string[]                  kept     = new string[files.Count + 1];
+            bool                      written  = false;
 
-            if (Directory.Exists(Constants.BasePath))
-            {
-                Directory.Delete(Constants.BasePath, true);
-            }
-
-            Directory.CreateDirectory(Constants.BasePath);
+            kept[0] = Path.GetFullPath(Path.Combine(Constants.BasePath, Constants.MANIFEST_FILE));
+            written |= WriteIfChanged(kept[0], manifest);
 
             for (int i = 0; i < files.Count; i++)
             {
-                LocalisationBinFile file = files[i];
-
-                string directory = Path.GetDirectoryName(file.Path);
-
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                File.WriteAllBytes(file.Path, file.Bytes);
-
-                Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteLocalisationBin)} Wrote {file.Path}");
+                kept[i + 1] = Path.GetFullPath(files[i].Path);
+                written    |= WriteIfChanged(kept[i + 1], files[i].Bytes);
             }
+
+            written |= DeleteAllBut(Constants.BasePath, kept);
+
+            return written;
         }
 
-        private static void WriteLocalisationManifest(LocalisationMaster master, List<LocalisationSheetContent> sheets)
+        private static bool WriteIfChanged(string path, byte[] bytes)
         {
-            string manifestPath = Path.Combine(Constants.BasePath, Constants.MANIFEST_FILE);
+            if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
+            {
+                return false;
+            }
 
-            File.WriteAllBytes(manifestPath, LocalisationManifestBuilder.Build((byte)master.Version, sheets));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllBytes(path, bytes);
 
-            Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteLocalisationManifest)} Wrote {manifestPath}");
+            return true;
+        }
+
+        /// <returns>Whether a file under the folder was deleted, with its .meta: any not among <paramref name="kept" />.</returns>
+        private static bool DeleteAllBut(string folder, string[] kept)
+        {
+            if (!Directory.Exists(folder))
+            {
+                return false;
+            }
+
+            string[] files   = Directory.GetFiles(folder, "*", SearchOption.AllDirectories);
+            bool     deleted = false;
+
+            for (int i = 0; i < files.Length; i++)
+            {
+                string file = Path.GetFullPath(files[i]);
+
+                if (file.EndsWith(".meta") || Array.IndexOf(kept, file) >= 0)
+                {
+                    continue;
+                }
+
+                File.Delete(file);
+                File.Delete(file + ".meta");
+
+                deleted = true;
+            }
+
+            return deleted;
+        }
+
+        /// <returns>Each keys class the sheets would write or delete, as a line saying so.</returns>
+        private static string[] KeysClassChanges(LocalisationMaster master, List<LocalisationSheetContent> sheets)
+        {
+            List<string> changes = new List<string>();
+
+            for (int i = 0; i < sheets.Count; i++)
+            {
+                LocalisationSheetAsset asset = master.SheetAssets[i];
+
+                if (asset.GenerateKeysClass)
+                {
+                    string path = KeysClassFile(master, asset);
+
+                    if (!File.Exists(path) || File.ReadAllText(path) != KeysClassText(master, asset, sheets[i].Keys))
+                    {
+                        changes.Add($"The keys class {path} would change: generate the files again, and let them compile, before building");
+                    }
+
+                    continue;
+                }
+
+                string keysClass = GetKeysClassPath(master, asset);
+
+                if (keysClass != null)
+                {
+                    changes.Add($"The keys class {keysClass} would be deleted: generate the files again, and let them compile, before building");
+                }
+            }
+
+            return changes.ToArray();
         }
 
         /// <returns>Whether a keys class was written or deleted.</returns>
@@ -744,11 +837,32 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
                 Directory.CreateDirectory(outFolder);
             }
 
+            string path = KeysClassFile(master, asset);
+            string text = KeysClassText(master, asset, keys);
+
+            if (File.Exists(path) && File.ReadAllText(path) == text)
+            {
+                return false;
+            }
+
+            File.WriteAllText(path, text, new UTF8Encoding(false));
+
+            Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteGeneratedKeysClass)} Generated keys class at {path}");
+
+            return true;
+        }
+
+        private static string KeysClassFile(LocalisationMaster master, LocalisationSheetAsset asset)
+        {
+            return Path.Combine(GetKeysClassFolder(master, asset), $"{asset.SheetName}.cs");
+        }
+
+        private static string KeysClassText(LocalisationMaster master, LocalisationSheetAsset asset, List<string> keys)
+        {
             string namespaceToUse = string.IsNullOrEmpty(asset.NamespaceOverride) ? master.DefaultNamespace : asset.NamespaceOverride;
             string sheetName      = asset.SheetName;
 
-            string        path = Path.Combine(outFolder, $"{sheetName}.cs");
-            StringBuilder sb   = new StringBuilder();
+            StringBuilder sb = new StringBuilder();
 
             sb.AppendLine($"namespace {namespaceToUse}");
             sb.AppendLine("{");
@@ -776,18 +890,7 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
             sb.AppendLine("\t}");
             sb.AppendLine("}");
 
-            string text = sb.ToString();
-
-            if (File.Exists(path) && File.ReadAllText(path) == text)
-            {
-                return false;
-            }
-
-            File.WriteAllText(path, text, new UTF8Encoding(false));
-
-            Debug.Log($"{nameof(LocalisationWriter)}::{nameof(WriteGeneratedKeysClass)} Generated keys class at {path}");
-
-            return true;
+            return sb.ToString();
         }
 
         private static string EscapeVerbatim(string value)

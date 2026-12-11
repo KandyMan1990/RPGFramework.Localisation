@@ -33,5 +33,13 @@ namespace RPGFramework.Localisation.Editor
         /// </summary>
         /// <returns>Whether a keys class was written or deleted, so the editor has a script to compile.</returns>
         bool Generate(ScriptableObject master);
+
+        /// <summary>
+        /// For a player build: the .locbin files and the manifest rebuilt from the master's last pull, each written only
+        /// where it would change, and the keys classes compared, as a build cannot compile one it writes; throwing when
+        /// a sheet is refused. A machine that has not pulled has nothing to build from, and builds the files it has.
+        /// </summary>
+        /// <returns>What refuses the build: a keys class that would be written or deleted; empty when nothing does.</returns>
+        string[] GenerateForBuild(ScriptableObject master);
     }
 }

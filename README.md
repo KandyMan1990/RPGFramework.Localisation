@@ -117,6 +117,7 @@ written unless every sheet passes:
 - the text itself, by every `ILocalisationTextValidator` in the project. Implement it in your own editor code to check
   text that means something to your game, such as markup; each implementation is found and run.
 
+A file is written only where its contents change, and any file a removed sheet or language left behind is deleted.
 Generate again after changing a sheet's settings or the format. After changing the spreadsheet, pull and then generate.
 
 ### Keys classes

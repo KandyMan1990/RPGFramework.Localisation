@@ -35,5 +35,10 @@ namespace RPGFramework.Localisation.Editor
         {
             return LocalisationWriter.Generate((LocalisationMaster)master);
         }
+
+        string[] ILocalisationFiles.GenerateForBuild(ScriptableObject master)
+        {
+            return LocalisationWriter.GenerateForBuild((LocalisationMaster)master);
+        }
     }
 }
