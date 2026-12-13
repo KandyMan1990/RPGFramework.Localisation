@@ -643,6 +643,9 @@ namespace RPGFramework.Localisation.Editor.LocalisationBinGenerator
 
             written |= DeleteAllBut(Constants.BasePath, kept);
 
+            // IsGenerated goes by the manifest's time, and most pulls leave the manifest as it was.
+            File.SetLastWriteTimeUtc(kept[0], DateTime.UtcNow);
+
             return written;
         }
 
