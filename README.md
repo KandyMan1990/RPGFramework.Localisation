@@ -316,7 +316,9 @@ Some suggestions for fitting it in:
   export refuses a key none of them has, and Field checks dialogue markup when the files are generated, through an
   `ILocalisationTextValidator`.
 - **The master is on Core's Game Data window** (RPG Framework › Game Data), its Text tab, beside the game's other
-  data.
+  data, whose Export generates the files. **Every player build generates them first**, from the last pull on that
+  machine, writing only the files that change; a keys class that would change refuses the build, as a build cannot
+  compile one it writes, so generate and let the editor compile before building.
 
 ---
 
