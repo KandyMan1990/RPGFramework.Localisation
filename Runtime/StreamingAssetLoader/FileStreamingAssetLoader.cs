@@ -25,10 +25,12 @@ namespace RPGFramework.Localisation.StreamingAssetLoader
                 return null;
             }
 
+#if UNITY_EDITOR
             if (offset < 0 || length < 0)
             {
                 throw new ArgumentOutOfRangeException($"{nameof(FileStreamingAssetLoader)}::{nameof(IStreamingAssetLoader.LoadRangeAsync)} Offset [{offset}] and length [{length}] must not be negative");
             }
+#endif
 
             await using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
 

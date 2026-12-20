@@ -120,6 +120,11 @@ written unless every sheet passes:
 A file is written only where its contents change, and any file a removed sheet or language left behind is deleted.
 Generate again after changing a sheet's settings or the format. After changing the spreadsheet, pull and then generate.
 
+**A player build checks the files**, in any project with a localisation master: it is refused when the manifest is
+missing or names a format this package cannot read, or when a language has no file of its own or its neutral language's,
+or one in another format. A player no longer checks these itself — a missing file, a format version, a language the game
+does not ship, a sheet loaded twice — so each throws in the editor only. A damaged file still throws in a player.
+
 ### Keys classes
 
 A sheet can generate a C# class of its keys as constants, for code that names them:
@@ -163,10 +168,10 @@ localisation.UnloadLocalisationData(new[] { "TitleMenu" });
 - **Language**: the service starts in the device's language if the game ships it. Otherwise it uses the neutral
   language (`en` for `en-US`), then any language sharing that neutral (`en-GB`), then the first language the game ships.
   `GetAllLanguages` lists what ships, and `SetCurrentLanguage` switches to one of them, reloads the sheets already
-  loaded in it, and raises `OnLanguageChanged`; it throws for a language the game does not ship. A regional language whose file is missing falls back to its neutral
+  loaded in it, and raises `OnLanguageChanged`; it throws in the editor for a language the game does not ship. A regional language whose file is missing falls back to its neutral
   language's file.
 - **Sheets are loaded for a screen and unloaded after it**, so only one screen's text is in memory. Loading a sheet that
-  is already loaded throws; unload it first. Unloading one that isn't loaded does nothing, and
+  is already loaded throws in the editor; unload it first. A player loads it again over itself. Unloading one that isn't loaded does nothing, and
   `UnloadAllLocalisationData` clears everything.
 - **`Get` returns the text**, or a marker naming what is missing — `MISSING KEY [...]`, `MISSING SHEET [...]` — so a
   mistake shows on screen. `TryGet` says whether the key was found instead. Both take the key as text or as its
@@ -218,7 +223,7 @@ dependency injection.
 Some suggestions for fitting it in:
 
 - **Load a screen's sheets as it opens and unload them as it closes**, so only the text in use is in memory, and keep a
-  sheet every screen uses, such as `Generic`, loaded throughout. A sheet already loaded throws if loaded again, so give
+  sheet every screen uses, such as `Generic`, loaded throughout. A sheet already loaded throws in the editor if loaded again, so give
   each screen sheets of its own.
 - **Redraw text when the language changes.** `OnLanguageChanged` is raised once every loaded sheet has been reloaded in
   the new language. In a component showing a UI Toolkit `Label`, `m_Title`:
@@ -275,7 +280,7 @@ Some suggestions for fitting it in:
 
   **A player build refuses a layout in your `Assets` naming a key none of your sheets holds**, one not written
   `Sheet/Key`, or a sheet you do not ship — which at run time would show as missing, or stop the screen opening, since
-  loading a sheet the game does not ship throws. Generate files reports the same, as a key can leave the spreadsheet.
+  loading a sheet the game does not ship throws in the editor and finds no text in a player. Generate files reports the same, as a key can leave the spreadsheet.
   Layouts in packages are left out.
 - **Keep the player's choice of language** wherever your game keeps its settings, and pass it to `SetCurrentLanguage`
   after `InitialiseAsync`. `GetAllLanguages` lists what can be chosen.

@@ -42,10 +42,12 @@ namespace RPGFramework.Localisation.StreamingAssetLoader
         /// </summary>
         async Task<byte[]> IStreamingAssetLoader.LoadRangeAsync(string path, long offset, int length)
         {
+#if UNITY_EDITOR
             if (offset < 0 || length < 0)
             {
                 throw new ArgumentOutOfRangeException($"{nameof(WebStreamingAssetLoader)}::{nameof(IStreamingAssetLoader.LoadRangeAsync)} Offset [{offset}] and length [{length}] must not be negative");
             }
+#endif
 
             if (!string.Equals(m_CachedPath, path, StringComparison.Ordinal))
             {

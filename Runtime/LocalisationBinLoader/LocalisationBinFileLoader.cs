@@ -36,6 +36,7 @@ namespace RPGFramework.Localisation.LocalisationBinLoader
                 }
             }
 
+#if UNITY_EDITOR
             string attempted = fallback == null ? $"[{primary}]" : $"[{primary}] and [{fallback}]";
 
             throw version switch
@@ -44,6 +45,9 @@ namespace RPGFramework.Localisation.LocalisationBinLoader
                       2 => new FileNotFoundException($"{nameof(ILocalisationBinLoader)}::{nameof(ILocalisationBinLoader.LoadSheetAsync)} Missing .locbin language=[{language}], neutral=[{neutralLanguage}]. Tried {attempted}"),
                       _ => new VersionNotFoundException($"{nameof(LocalisationBinFileLoader)}::{nameof(LoadFileAsync)} Version [{version}] not registered")
                   };
+#else
+            return null;
+#endif
         }
 
         /// <summary>
@@ -75,9 +79,13 @@ namespace RPGFramework.Localisation.LocalisationBinLoader
                 }
             }
 
+#if UNITY_EDITOR
             string attempted = fallback == null ? $"[{primary}]" : $"[{primary}] and [{fallback}]";
 
             throw new FileNotFoundException($"{nameof(LocalisationBinFileLoader)}::{nameof(ResolvePathAsync)} Missing .locbin language=[{language}], neutral=[{neutralLanguage}]. Tried {attempted}");
+#else
+            return null;
+#endif
         }
 
         internal static string GetPath(string language, string sheetName, byte version)
@@ -85,8 +93,7 @@ namespace RPGFramework.Localisation.LocalisationBinLoader
             return version switch
                    {
                        1 => HelperFunctions.CombinePath(Constants.BasePath, language, $"{sheetName}.locbin"),
-                       2 => HelperFunctions.CombinePath(Constants.BasePath, $"{language}.locbin"),
-                       _ => throw new VersionNotFoundException($"{nameof(LocalisationBinFileLoader)}::{nameof(GetPath)} Version [{version}] not registered")
+                       _ => HelperFunctions.CombinePath(Constants.BasePath, $"{language}.locbin")
                    };
         }
     }

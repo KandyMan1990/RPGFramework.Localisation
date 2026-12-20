@@ -36,7 +36,20 @@ namespace RPGFramework.Localisation.Tests.Files
 
         internal static void PutManifest(FakeStreamingAssetLoader assets, byte version, List<LocalisationSheetContent> sheets)
         {
-            assets.Put(HelperFunctions.CombinePath(Constants.BasePath, Constants.MANIFEST_FILE), LocalisationManifestBuilder.Build(version, sheets));
+            assets.Put(ManifestFile, LocalisationManifestBuilder.Build(version, sheets));
+        }
+
+        /// <summary>Where the manifest is kept.</summary>
+        internal static string ManifestFile => HelperFunctions.CombinePath(Constants.BasePath, Constants.MANIFEST_FILE);
+
+        /// <summary>Writes <paramref name="version" /> over the format version a file's header holds, after its magic.</summary>
+        internal static void SetVersion(FakeStreamingAssetLoader assets, string path, byte version)
+        {
+            byte[] bytes = (byte[])assets.Get(path).Clone();
+
+            bytes[Constants.LocBinMagic.Length] = version;
+
+            assets.Put(path, bytes);
         }
 
         /// <summary>Where a file per language for <paramref name="language" /> is kept.</summary>

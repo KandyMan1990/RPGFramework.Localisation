@@ -9,17 +9,27 @@ namespace RPGFramework.Localisation.Manifest
 {
     internal static class ManifestLoader
     {
+        internal static string ManifestPath => HelperFunctions.CombinePath(Constants.BasePath, Constants.MANIFEST_FILE);
+
+        /// <summary>The manifest; a missing one throws in the editor, and a player build refuses a project without one.</summary>
         internal static async Task<ManifestData> GetManifestAsync(IStreamingAssetLoader assetLoader)
         {
-            string path = HelperFunctions.CombinePath(Constants.BasePath, Constants.MANIFEST_FILE);
-
+            string path  = ManifestPath;
             byte[] bytes = await assetLoader.LoadAsync(path);
 
+#if UNITY_EDITOR
             if (bytes == null || bytes.Length == 0)
             {
                 throw new FileNotFoundException($"{nameof(ManifestLoader)}::{nameof(GetManifestAsync)} Manifest not found at [{path}]");
             }
+#endif
 
+            return Read(bytes);
+        }
+
+        /// <summary>The manifest held in <paramref name="bytes" />; a damaged one throws.</summary>
+        internal static ManifestData Read(byte[] bytes)
+        {
             using MemoryStream stream = new MemoryStream(bytes);
             using BinaryReader reader = new BinaryReader(stream);
 

@@ -1,4 +1,6 @@
-﻿using System.Data;
+﻿#if UNITY_EDITOR
+using System.Data;
+#endif
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -20,10 +22,12 @@ namespace RPGFramework.Localisation.LocalisationBinLoader
             }
 
             byte version = reader.ReadByte();
+#if UNITY_EDITOR
             if (version != fileVersion)
             {
                 throw new VersionNotFoundException($"{nameof(LocalisationBinReader)}::{nameof(ValidateHeader)} Expected version [{fileVersion}] but locbin version is [{version}]");
             }
+#endif
 
             byte   cultureLength = reader.ReadByte();
             string fileCulture   = Encoding.UTF8.GetString(reader.ReadBytes(cultureLength));

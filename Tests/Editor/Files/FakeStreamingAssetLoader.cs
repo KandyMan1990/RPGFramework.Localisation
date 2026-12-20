@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using RPGFramework.Localisation.Editor;
 
 namespace RPGFramework.Localisation.Tests.Files
 {
-    /// <summary>StreamingAssets held in memory, read as the file loader reads them: a missing file is null.</summary>
-    internal sealed class FakeStreamingAssetLoader : IStreamingAssetLoader
+    /// <summary>
+    /// StreamingAssets held in memory, read as the file loader reads them, and as the build's check reads them: a missing
+    /// file is null.
+    /// </summary>
+    internal sealed class FakeStreamingAssetLoader : IStreamingAssetLoader, ILocalisationFileReader
     {
         private readonly Dictionary<string, byte[]> m_Files;
 
@@ -56,6 +60,20 @@ namespace RPGFramework.Localisation.Tests.Files
             Array.Copy(bytes, offset, range, 0, count);
 
             return Task.FromResult(range);
+        }
+
+        byte[] ILocalisationFileReader.Read(string path, int maxBytes)
+        {
+            if (!m_Files.TryGetValue(path, out byte[] bytes))
+            {
+                return null;
+            }
+
+            byte[] read = new byte[Math.Min(maxBytes, bytes.Length)];
+
+            Array.Copy(bytes, read, read.Length);
+
+            return read;
         }
     }
 }

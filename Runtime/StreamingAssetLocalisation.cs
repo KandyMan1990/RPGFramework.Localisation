@@ -114,10 +114,12 @@ namespace RPGFramework.Localisation
 
             await EnsureManifestAsync();
 
+#if UNITY_EDITOR
             if (Array.IndexOf(m_Manifest.Languages, language) < 0)
             {
                 throw new InvalidDataException($"{nameof(ILocalisationService)}::{nameof(ILocalisationService.SetCurrentLanguage)} Language [{language}] is not supported");
             }
+#endif
 
             await m_Gate.WaitAsync();
 
@@ -283,6 +285,7 @@ namespace RPGFramework.Localisation
 
             try
             {
+#if UNITY_EDITOR
                 for (int i = 0; i < sheetNames.Length; i++)
                 {
                     string sheetName = sheetNames[i];
@@ -292,6 +295,7 @@ namespace RPGFramework.Localisation
                         throw new InvalidOperationException($"{nameof(StreamingAssetLocalisation)}::{nameof(LoadSheetsAsync)} Sheet [{sheetName}] is already loaded. It must be unloaded before it is requested again");
                     }
                 }
+#endif
 
                 LocalisationData[] data = await m_LocalisationBinLoader.LoadSheetsAsync(m_CurrentLanguage, sheetNames);
 

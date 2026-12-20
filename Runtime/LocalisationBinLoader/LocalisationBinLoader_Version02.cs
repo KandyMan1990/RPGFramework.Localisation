@@ -124,10 +124,14 @@ namespace RPGFramework.Localisation.LocalisationBinLoader
             {
                 ulong sheetHash = Fnv1a64.Hash(sheetNames[i]);
 
-                if (!tableOfContents.TryGetValue(sheetHash, out SheetData sheetData))
+#if UNITY_EDITOR
+                if (!tableOfContents.ContainsKey(sheetHash))
                 {
                     throw new KeyNotFoundException($"{nameof(LocalisationBinLoader_Version02)}::{nameof(ReadDataAsync)} Hash key not found for sheet [{sheetNames[i]}]");
                 }
+#endif
+
+                tableOfContents.TryGetValue(sheetHash, out SheetData sheetData);
 
                 byte[] payload = await assetLoader.LoadRangeAsync(path, sheetData.StartPosition, (int)sheetData.Length);
 
