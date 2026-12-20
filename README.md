@@ -8,6 +8,20 @@ level, Unity's default.
 
 ---
 
+## Installation
+
+Add these lines to the `dependencies` in your project's `Packages/manifest.json`: Localisation's own line, and one for
+every framework package it uses, each at its release. Unity's Package Manager fetches a git package's dependencies only
+from a registry, never from their repositories, so they must be listed too. If another package's list has already added
+a line, it is the same line.
+
+```json
+"com.rpgframework.hashing": "https://github.com/KandyMan1990/RPGFramework.Hashing.git#v3.0.0",
+"com.rpgframework.localisation": "https://github.com/KandyMan1990/RPGFramework.Localisation.git#v4.2.0"
+```
+
+---
+
 ## The spreadsheet
 
 Each tab is a **sheet**, laid out as:
