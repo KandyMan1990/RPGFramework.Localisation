@@ -41,5 +41,17 @@ namespace RPGFramework.Localisation.Editor
         /// </summary>
         /// <returns>What refuses the build: a keys class that would be written or deleted; empty when nothing does.</returns>
         string[] GenerateForBuild(ScriptableObject master);
+
+        /// <summary>The languages the files were last generated in; none in a project that has generated none.</summary>
+        string[] Languages { get; }
+
+        /// <summary>
+        /// A key's text in a language, as the files were last generated, for tooling that shows or checks it. Each file is
+        /// read once, so one of these made afresh sees what has been generated since.
+        /// </summary>
+        /// <param name="key">The key, <c>Items/Potion</c>.</param>
+        /// <param name="language">One of <see cref="Languages" />.</param>
+        /// <returns>False where the files do not hold it.</returns>
+        bool TryGetText(string key, string language, out string text);
     }
 }

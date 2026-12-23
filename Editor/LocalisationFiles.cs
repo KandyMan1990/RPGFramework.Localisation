@@ -7,6 +7,13 @@ namespace RPGFramework.Localisation.Editor
     /// <summary>The project's localisation files.</summary>
     public sealed class LocalisationFiles : ILocalisationFiles
     {
+        private readonly GeneratedTexts m_Texts;
+
+        public LocalisationFiles()
+        {
+            m_Texts = new GeneratedTexts(new LocalisationFileReader());
+        }
+
         Type ILocalisationFiles.MasterType => typeof(LocalisationMaster);
 
         string[] ILocalisationFiles.GenerateProblems(ScriptableObject master)
@@ -39,6 +46,13 @@ namespace RPGFramework.Localisation.Editor
         string[] ILocalisationFiles.GenerateForBuild(ScriptableObject master)
         {
             return LocalisationWriter.GenerateForBuild((LocalisationMaster)master);
+        }
+
+        string[] ILocalisationFiles.Languages => m_Texts.Languages;
+
+        bool ILocalisationFiles.TryGetText(string key, string language, out string text)
+        {
+            return m_Texts.TryGet(key, language, out text);
         }
     }
 }
