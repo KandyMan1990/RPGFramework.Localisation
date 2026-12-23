@@ -12,7 +12,7 @@ namespace RPGFramework.Localisation.Sample
     /// </summary>
     public sealed class LocalisationSample : MonoBehaviour
     {
-        [SerializeField] private UIDocument m_Document;
+        [SerializeField] private PanelRenderer m_PanelRenderer;
 
         private ILocalisationService m_Localisation;
 
@@ -29,10 +29,25 @@ namespace RPGFramework.Localisation.Sample
         private Button        m_Settings;
 
         private bool m_SettingsOpen;
+        private int  m_UIVersion;
 
         private void Start()
         {
-            BuildUI();
+            m_PanelRenderer.RegisterUIReloadCallback(OnUIReload);
+        }
+
+        // Unity has made the screen, which it may not have by Start. It calls again with the same version when the screen is
+        // switched back on, everything already on it.
+        private void OnUIReload(PanelRenderer panelRenderer, VisualElement root, int version)
+        {
+            if (version == m_UIVersion)
+            {
+                return;
+            }
+
+            m_UIVersion = version;
+
+            BuildUI(root);
 
             m_Localisation = new LocalisationService();
 
@@ -61,6 +76,8 @@ namespace RPGFramework.Localisation.Sample
 
         private void OnDestroy()
         {
+            m_PanelRenderer.UnregisterUIReloadCallback(OnUIReload);
+
             if (m_Localisation == null)
             {
                 return;
@@ -129,9 +146,8 @@ namespace RPGFramework.Localisation.Sample
             m_QuitGame.text = m_Localisation.Get(LocalisationKeys.BeginMenu.QUIT_GAME);
         }
 
-        private void BuildUI()
+        private void BuildUI(VisualElement root)
         {
-            VisualElement root = m_Document.rootVisualElement;
             root.style.position       = Position.Absolute;
             root.style.left           = 0;
             root.style.right          = 0;
