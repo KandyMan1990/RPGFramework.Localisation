@@ -187,6 +187,8 @@ localisation.UnloadLocalisationData(new[] { "TitleMenu" });
 - **Sheets are loaded for a screen and unloaded after it**, so only one screen's text is in memory. Loading a sheet that
   is already loaded throws in the editor; unload it first. A player loads it again over itself. Unloading one that isn't loaded does nothing, and
   `UnloadAllLocalisationData` clears everything.
+- **`IsLoaded`** says whether a sheet is loaded, for text shown over a screen that may already hold its sheet: load it, and
+  unload it after, only where it is not.
 - **`Get` returns the text**, or a marker naming what is missing — `MISSING KEY [...]`, `MISSING SHEET [...]` — so a
   mistake shows on screen. `TryGet` says whether the key was found instead. Both take the key as text or as its
   FNV-1a 64 hash, for keys kept as data.

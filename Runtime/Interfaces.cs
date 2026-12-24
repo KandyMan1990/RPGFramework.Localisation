@@ -39,6 +39,11 @@ namespace RPGFramework.Localisation
         /// <summary>Loads these sheets in the current language. Throws if any is already loaded.</summary>
         Task LoadNewLocalisationDataAsync(string[] sheetNames);
 
+        /// <summary>
+        /// Whether a sheet is loaded, for text shown over a screen that has loaded sheets of its own: loading one twice throws.
+        /// </summary>
+        bool IsLoaded(string sheetName);
+
         /// <summary>Unloads a sheet; one not loaded is ignored.</summary>
         void UnloadLocalisationData(string sheetName);
 

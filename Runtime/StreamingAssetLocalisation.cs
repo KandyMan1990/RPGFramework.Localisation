@@ -166,6 +166,8 @@ namespace RPGFramework.Localisation
             return LoadSheetsAsync(sheetNames);
         }
 
+        bool ILocalisationService.IsLoaded(string sheetName) => m_LoadedSheets.ContainsKey(sheetName);
+
         void ILocalisationService.UnloadLocalisationData(string sheetName)
         {
             RemoveSheet(sheetName);

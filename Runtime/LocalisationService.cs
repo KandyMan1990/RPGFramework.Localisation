@@ -41,6 +41,8 @@ namespace RPGFramework.Localisation
 
         Task ILocalisationService.LoadNewLocalisationDataAsync(string[] sheetNames) => m_Localisation.LoadNewLocalisationDataAsync(sheetNames);
 
+        bool ILocalisationService.IsLoaded(string sheetName) => m_Localisation.IsLoaded(sheetName);
+
         void ILocalisationService.UnloadLocalisationData(string sheetName) => m_Localisation.UnloadLocalisationData(sheetName);
 
         void ILocalisationService.UnloadLocalisationData(string[] sheetNames) => m_Localisation.UnloadLocalisationData(sheetNames);
